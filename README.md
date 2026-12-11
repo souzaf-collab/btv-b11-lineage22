@@ -1,84 +1,106 @@
 # LineageOS 22.2 (Android 15 TV) — BTV B11
 
-Port do **LineageOS 22.2** (Android 15, interface **Android TV**) para o TV Box **BTV B11**, baseado na árvore oficial do **HardKernel ODROID-C4** (`device/hardkernel/odroidc4`) e na plataforma **Amlogic G12/SM1**.
+[![LineageOS](https://img.shields.io/badge/LineageOS-22.2-167C80?style=flat&logo=lineageos&logoColor=white)](https://github.com/LineageOS/android)
+[![Android](https://img.shields.io/badge/Android-15%20TV-3DDC84?style=flat&logo=android&logoColor=white)](https://developer.android.com/tv)
+[![SoC](https://img.shields.io/badge/SoC-Amlogic%20S905X3-blue?style=flat)](#supported-hardware)
+[![Release](https://img.shields.io/github/v/release/souzaf-collab/btv-b11-lineage22?style=flat&label=Release)](https://github.com/souzaf-collab/btv-b11-lineage22/releases)
+[![License](https://img.shields.io/badge/License-Apache%202.0-orange?style=flat)](LICENSE)
+
+> 🇧🇷 **[Leia esta documentação em Português (README.pt-BR.md)](README.pt-BR.md)**
+
+Full port of **LineageOS 22.2** (Android 15, **Android TV** UI) for the **BTV B11** TV Box (Amlogic S905X3 / SM1), built on top of the official **HardKernel ODROID-C4** (`device/hardkernel/odroidc4`) and **Amlogic G12/SM1** trees — replacing the stock firmware completely with a clean, debloated, **SELinux Enforcing** Android 15 TV system.
 
 > [!WARNING]
-> Este projeto é experimental e fornecido sem garantias. Faça sempre um **backup completo da eMMC** antes de gravar qualquer imagem no aparelho.
+> This project is experimental and provided as-is without warranty. Always take a **full eMMC backup** before flashing anything to your device.
 
 ---
 
-## Hardware Suportado
+## Engineering Highlights
 
-| Componente | Especificação |
+Key technical problems solved during bringup:
+
+- **Solderless / UART-free eMMC Backup & Recovery (`Stage 0.16` TPL):** Discovered that USB Burn Mode (`1b8e:c003`) exposes the stock U-Boot TPL with DDR3 already initialized, enabling full bit-for-bit eMMC dumps (`emmc_user_full.bin`, `boot0`, `boot1`, partitions, and stock DTB) and safe partition flashing over USB via `tools/b11_dump.py` and `tools/b11_restore.py` (`pyamlboot`).
+- **Soong Mali GPU Dependency Fix:** Switched `libGLES_mali` in `vendor/btv/b11` to Soong `cc_prebuilt_library_shared` (`odroidc4` namespace) so `libdmabufheap.so` is properly packaged on `/vendor/lib`.
+- **Custom Kernel Device Tree & Input Patches (`kernel-patches/b11_overrides.dtsi`):**
+  - 2 GiB DDR3 memory map, internal 10/100 Ethernet PHY, AP6212A (BCM43438A1) SDIO Wi-Fi + UART Bluetooth (`/dev/ttyS1`), and stock IR remote keymaps (`0x4040`).
+  - Remapped status LED to `GPIOH_6` (`default-state = "on"`).
+  - Configured USB 2.0 PHY/controller for Host mode (`otg = <0>`, `dwc2_a` disabled).
+  - Patched `remote_meson.c` (`tools/apply_b11_to_lineage.sh`) so toggling IR Mouse mode immediately renders the cursor.
+
+---
+
+## Supported Hardware
+
+| Component | Specification |
 | :--- | :--- |
-| **SoC** | Amlogic S905X3 (SM1, ARMv8 64-bit / userspace 32-bit `arm`) |
-| **Memória RAM** | 2 GiB DDR3 |
-| **Armazenamento** | 16 GiB eMMC |
+| **SoC** | Amlogic S905X3 (SM1, ARMv8 64-bit / 32-bit `arm` userspace) |
+| **RAM** | 2 GiB DDR3 |
+| **Storage** | 16 GiB eMMC |
 | **Wi-Fi / Bluetooth** | Ampak AP6212A (Broadcom BCM43438A1 — SDIO + UART `/dev/ttyS1`) |
-| **Ethernet** | PHY interno 10/100 (`internal_phy = 1`) |
-| **Controle Remoto** | Receptor IR Meson (`0x4040` + modo cursor/mouse integrado) |
-| **Portas USB** | USB 2.0 e USB 3.0 configuradas em modo Host |
+| **Ethernet** | Internal 10/100 PHY (`internal_phy = 1`) |
+| **IR Remote** | Meson IR receiver (`0x4040` + built-in Mouse cursor toggle) |
+| **USB Ports** | USB 2.0 and USB 3.0 in Host mode |
 
 ---
 
-## Status Atual
+## Current Status
 
-### O que funciona
-- **Boot autônomo** pela eMMC interna com **SELinux `Enforcing`**
-- **Vídeo HDMI 1080p60** e **áudio HDMI** com decodificação por hardware
-- **Wi-Fi** (`bcmdhd` / AP6212A) e **Bluetooth** (`libbt-vendor` Broadcom)
-- **Ethernet** cabeada
-- **Controle remoto IR** completo, incluindo alternância instantânea do cursor no **modo mouse**
-- **LED central** (`GPIOH_6`) indicando sistema ativo
-- **Portas USB** em modo Host (mouse, teclado, pendrive)
-- **Google Apps** compatível com **MindTheGapps 15.0 (`arm-ATV`)** (Play Store, YouTube TV, etc.)
+### Working
+- Autonomous boot from internal eMMC with **SELinux `Enforcing`**
+- **1080p60 HDMI** video + HDMI audio with hardware decoding
+- **Wi-Fi** (`bcmdhd` / AP6212A) and **Bluetooth** (`libbt-vendor`)
+- **Ethernet**
+- Full **IR remote** + instant Mouse mode cursor
+- Center status **LED** (`GPIOH_6`)
+- **USB Host** ports (mouse, keyboard, flash drives)
+- **MindTheGapps 15.0 (`arm-ATV`)** compatible (Play Store, YouTube TV, etc.)
 
-### Limitações conhecidas
-- **Widevine L3 (`TARGET_HAS_TEE := false`):** sem chaves TEE/RPMB de fábrica. Apps que exigem Widevine L1 e certificação Cast/Play Integrity de hardware (como Netflix TV oficial e Google Cast autenticado para dispositivos certificados) não rodam nativamente com DRM L1.
-- **LineageOS 22.2 (Android 15):** o suporte oficial do LineageOS para S905X3/kernel 4.9 encerrou na versão 22.2.
-
----
-
-## Ambiente Utilizado no Desenvolvimento
-
-- **Sistema operacional local:** o projeto foi desenvolvido e testado em **Ubuntu 26.04.1 LTS (Resolute Raccoon)** (8 threads, ~13 GiB de RAM). A adaptação para **Windows** (para backup, gravação via USB Burn Mode e `adb sideload`) também é possível e simples: os scripts em `tools/` são escritos em Python 3 padrão e exigem apenas `pyusb` com backend `libusb`/WinUSB (configurável via **Zadig** para o dispositivo `1b8e:c003`) e o `adb` para Windows — ou execução direta via **WSL2** (`usbipd`). *(Apenas a compilação do código-fonte do LineageOS exige Linux, tendo sido feita na nuvem.)*
-- **Compilação na nuvem (GCP):** devido às limitações de memória RAM da máquina local (~13 GiB, insuficientes para a etapa `soong_build` e linkagem do LineageOS 22.2), o build completo da ROM foi realizado em nuvem no **Google Cloud** usando uma instância **`n2-standard-16`** (**16 vCPUs, 64 GiB de RAM**, disco SSD de 400 GB, em modo Spot), onde o `brunch b11` concluiu em ~2h10min usando ~19 GiB de RAM no pico sem swap.
+### Known Limitations
+- **Widevine L3 (`TARGET_HAS_TEE := false`):** No factory TEE/RPMB provisioning. Apps that strictly require Widevine L1 or hardware-backed Cast/Play Integrity attestation (such as official Netflix TV and certified Google Cast receivers) will not authenticate at L1.
+- **LineageOS 22.2 (Android 15):** Official LineageOS support for S905X3 / Linux 4.9 ended with `lineage-22.2`.
 
 ---
 
-## Instalação (Guia Passo a Passo)
+## Development Environment
 
-### Pré-requisitos
-- PC Linux (testado no Ubuntu 26.04.1 LTS; facilmente adaptável para outras distros) com `python3`, `pyusb`/`libusb` e `adb` (`android-sdk-platform-tools`)
-- Cabo **USB-A macho ↔ USB-A macho** conectado à porta USB de burn do B11
-- Clone deste repositório com o [`pyamlboot`](https://github.com/superna9999/pyamlboot) em `tools/pyamlboot`:
+- **Local OS:** Developed and tested on **Ubuntu 26.04.1 LTS (Resolute Raccoon)** (8 threads, ~13 GiB RAM). Adapting the **backup, USB flashing, and `adb sideload` workflow to Windows** is straightforward: `tools/b11_dump.py` and `tools/b11_restore.py` are pure Python 3 scripts requiring only `pyusb` with a `libusb`/WinUSB driver (via **Zadig** for `1b8e:c003`) and Windows `adb` — or running directly inside **WSL2** with `usbipd`. *(Only compiling LineageOS from source requires Linux.)*
+- **Cloud Build (GCP):** Because 13 GiB of local RAM was insufficient for `soong_build` and linking LineageOS 22.2, the full ROM build (`brunch b11`) was executed on a **Google Cloud `n2-standard-16`** VM (**16 vCPUs, 64 GiB RAM**, 400 GB SSD, Spot), completing in ~2h10min with ~19 GiB peak RAM usage and zero swap.
+
+---
+
+## Installation Guide
+
+### Prerequisites
+- Linux PC (tested on Ubuntu 26.04.1 LTS; Windows works for flashing/ADB via `pyusb` + Zadig or WSL2) with `python3`, `pyusb`/`libusb`, and `adb` (`android-sdk-platform-tools`)
+- **USB-A male ↔ USB-A male** cable connected to the B11 burn USB port
+- Clone this repository along with [`pyamlboot`](https://github.com/superna9999/pyamlboot) in `tools/pyamlboot`:
   ```bash
   git clone https://github.com/souzaf-collab/btv-b11-lineage22.git
   cd btv-b11-lineage22
   git clone https://github.com/superna9999/pyamlboot.git tools/pyamlboot
   ```
 
-### 1. Entrar em USB Burn Mode (`1b8e:c003`)
-1. Desconecte o B11 da tomada e do HDMI (opcional).
-2. Conecte o cabo USB-A ↔ USB-A entre o PC e a porta USB de gravação do B11.
-3. Pressione e segure o botão interno de reset dentro da porta **AV** (com um palito/clipe) e ligue o cabo de energia.
-4. Solte o botão após ~3 segundos e confirme no PC com `lsusb` que o dispositivo `1b8e:c003` apareceu.
+### 1. Enter USB Burn Mode (`1b8e:c003`)
+1. Unplug the B11 power cable.
+2. Connect the USB-A ↔ USB-A cable between your PC and the B11 burn port.
+3. Press and hold the reset pin inside the **AV** port while plugging in power.
+4. Release after ~3 seconds and confirm `1b8e:c003` appears in `lsusb`.
 
-### 2. Fazer backup da eMMC (Obrigatório)
-Antes de gravar qualquer coisa, salve um backup completo das partições originais:
+### 2. Back Up eMMC (Mandatory)
+Save a full backup of your original firmware before writing anything:
 ```bash
 python3 tools/b11_dump.py --help
 ```
-*(Em caso de necessidade de restauração total no futuro, use `python3 tools/b11_restore.py --full-dir <pasta_backup> --write --i-understand-this-writes-emmc`.)*
+*(To restore a full backup later: `python3 tools/b11_restore.py --full-dir <backup_dir> --write --i-understand-this-writes-emmc`.)*
 
-### 3. Baixar e verificar os arquivos da Release
-Baixe todos os arquivos da aba [**Releases**](https://github.com/souzaf-collab/btv-b11-lineage22/releases) para uma pasta e valide os checksums SHA-256:
+### 3. Download & Verify Release Assets
+Download all assets from [**Releases**](https://github.com/souzaf-collab/btv-b11-lineage22/releases) and verify SHA-256 checksums:
 ```bash
 sha256sum -c b11_release_sha256.txt
 ```
 
-### 4. Gravar partições de boot e recovery via USB Burn Mode
-Com o B11 em USB Burn Mode (`1b8e:c003`), grave `dtb`, `boot`, `dtbo`, `recovery` e `vbmeta`:
+### 4. Flash Boot & Recovery Partitions via USB Burn Mode
+With the B11 in USB Burn Mode (`1b8e:c003`):
 ```bash
 python3 tools/b11_restore.py --part _aml_dtb --img dtb.img      --write --i-understand-this-writes-emmc
 python3 tools/b11_restore.py --part boot     --img boot.img     --write --i-understand-this-writes-emmc
@@ -87,50 +109,51 @@ python3 tools/b11_restore.py --part recovery --img recovery.img --write --i-unde
 python3 tools/b11_restore.py --part vbmeta   --img vbmeta.img   --write --i-understand-this-writes-emmc
 ```
 
-### 5. Instalar a ROM (e MindTheGapps) pelo LineageOS Recovery
-1. Desligue o B11 da tomada, desconecte o cabo USB-A ↔ USB-A do PC, conecte na TV via HDMI e ligue segurando o botão da porta **AV** para entrar no **LineageOS Recovery**.
-   *(Se preferir, também é possível conectar um cabo USB na porta USB-A para usar `adb sideload` direto do PC.)*
-2. Na primeira instalação (vindo da ROM original), selecione **Factory reset → Format data/factory reset**.
-3. Volte ao menu principal e selecione **Apply update → Apply from ADB**, depois execute no PC:
+### 5. Sideload LineageOS (and MindTheGapps) in Recovery
+1. Power off, disconnect the burn cable if switching to TV HDMI, and boot into **LineageOS Recovery** by holding the **AV** reset button while powering on.
+2. On first install, select **Factory reset → Format data/factory reset**.
+3. Select **Apply update → Apply from ADB**, then run on your PC:
    ```bash
    adb sideload lineage-22.2-20261210-UNOFFICIAL-b11.zip
    ```
-4. *(Opcional — recomendado para Play Store e YouTube TV)* Sem reiniciar, entre novamente em **Apply update → Apply from ADB** e envie o **MindTheGapps 15.0 `arm-ATV`** (se o Recovery avisar sobre assinatura do pacote adicional, confirme *Yes* para instalar):
+4. *(Optional — recommended for Play Store & YouTube TV)* Without rebooting, select **Apply update → Apply from ADB** again and sideload **MindTheGapps 15.0 `arm-ATV`** (confirm *Yes* if prompted about signature verification):
    ```bash
    adb sideload MindTheGapps-15.0.0-arm-ATV-*.zip
    ```
-5. Selecione **Reboot system now**. O primeiro boot leva cerca de 1 a 2 minutos.
+5. Select **Reboot system now**. First boot takes ~1–2 minutes.
 
 > [!NOTE]
-> Como ambas as portas USB ficam em modo Host após o boot do sistema, o ADB em uso normal funciona via rede (Wi-Fi/Ethernet): ative a **Depuração de rede (ADB over network)** nas Opções do Desenvolvedor e conecte com `adb connect <IP_DO_B11>:5555`.
+> Since both USB ports operate in Host mode after booting Android, use **ADB over network** (Developer Options) in daily use: `adb connect <B11_IP>:5555`.
 
 ---
 
-## Estrutura do Repositório
+## Repository Structure
 
-- [`device/btv/b11/`](device/btv/b11/) — Device tree do BTV B11 (`BoardConfig.mk`, `device.mk`, `lineage_b11.mk`, overlays, configs de Wi-Fi/BT/IR e propriedades).
-- [`vendor/btv/b11/`](vendor/btv/b11/) — Blobs proprietários de hardware estritamente necessários (Mali GPU, firmware AP6212A `fw_bcm43438a1*.bin`, `nvram_ap6212a.txt`, `BCM43438A1.hcd`, `bootloader.img`).
-- [`kernel-patches/`](kernel-patches/) — `b11_overrides.dtsi` aplicado sobre `sm1_s905x3_ac213.dts` (2 GiB RAM, Ethernet, Wi-Fi/BT, LED `GPIOH_6`, USB 2.0 Host e mapas IR).
-- [`tools/`](tools/) — Scripts auxiliares (`apply_b11_to_lineage.sh`, `b11_dump.py`, `b11_restore.py`).
-- [`fip-b11/`](fip-b11/) — Artefatos de bootloader/FIP de referência do B11.
-- [`CLAUDE.md`](CLAUDE.md) — Notas técnicas detalhadas do processo de port e diagnóstico.
+- [`device/btv/b11/`](device/btv/b11/) — BTV B11 device tree (`BoardConfig.mk`, `device.mk`, `lineage_b11.mk`, overlays, Wi-Fi/BT/IR configs, properties).
+- [`vendor/btv/b11/`](vendor/btv/b11/) — Minimal hardware-only proprietary blobs (Mali GPU, AP6212A firmware, `bootloader.img`).
+- [`kernel-patches/`](kernel-patches/) — `b11_overrides.dtsi` applied on top of `sm1_s905x3_ac213.dts`.
+- [`tools/`](tools/) — Helper scripts (`apply_b11_to_lineage.sh`, `b11_dump.py`, `b11_restore.py`).
+- [`fip-b11/`](fip-b11/) — Reference bootloader/FIP artifacts.
+- [`CLAUDE.md`](CLAUDE.md) — Detailed technical bringup notes (Portuguese).
 
 ---
 
-## Como Compilar
+## Building from Source
 
-1. Sincronize a árvore do **LineageOS 22.2** (`lineage-22.2`) e clone os blobs comuns de referência (HardKernel `odroidc4` e Amlogic `g12-common`) em uma máquina com **32+ GiB de RAM** (ex.: `n2-standard-16` no GCP):
+On a Linux build machine with **32+ GiB RAM** (e.g., GCP `n2-standard-16`):
+
+1. Sync `lineage-22.2` and clone the reference vendor repositories:
    ```bash
    git clone -b lineage-22.2 --depth=1 https://github.com/TheMuppets/proprietary_vendor_hardkernel_odroidc4 vendor/hardkernel/odroidc4
    git clone -b lineage-22.2 --depth=1 https://github.com/TheMuppets/proprietary_vendor_amlogic_g12-common vendor/amlogic/g12-common
    ```
-2. Aplique os arquivos e patches do B11 na árvore do LineageOS:
+2. Apply B11 device/vendor trees and kernel patches:
    ```bash
-   ./tools/apply_b11_to_lineage.sh /caminho/para/lineage
+   ./tools/apply_b11_to_lineage.sh /path/to/lineage
    ```
-3. Compile a ROM:
+3. Build:
    ```bash
-   cd /caminho/para/lineage
+   cd /path/to/lineage
    source build/envsetup.sh
    breakfast b11
    brunch b11
@@ -138,13 +161,21 @@ python3 tools/b11_restore.py --part vbmeta   --img vbmeta.img   --write --i-unde
 
 ---
 
-## Créditos e Repositórios de Referência
+## Credits & Source Repositories
 
 - **LineageOS (`lineage-22.2`):** https://github.com/LineageOS/android
-- **Device Tree HardKernel ODROID-C4:** https://github.com/LineageOS/android_device_hardkernel_odroidc4
-- **Device Tree Amlogic G12 Common:** https://github.com/LineageOS/android_device_amlogic_g12-common
-- **Kernel Amlogic Linux 4.9:** https://github.com/LineageOS/android_kernel_amlogic_linux-4.9
-- **TheMuppets (Vendor Blobs):**
+- **HardKernel ODROID-C4 Device Tree:** https://github.com/LineageOS/android_device_hardkernel_odroidc4
+- **Amlogic G12 Common Device Tree:** https://github.com/LineageOS/android_device_amlogic_g12-common
+- **Amlogic Linux 4.9 Kernel:** https://github.com/LineageOS/android_kernel_amlogic_linux-4.9
+- **TheMuppets (Proprietary Vendor Blobs):**
   - https://github.com/TheMuppets/proprietary_vendor_hardkernel_odroidc4
   - https://github.com/TheMuppets/proprietary_vendor_amlogic_g12-common
 - **pyamlboot (`superna9999`):** https://github.com/superna9999/pyamlboot
+
+---
+
+## Author
+
+**Flavio F. de Souza**
+- GitHub: [@souzaf-collab](https://github.com/souzaf-collab)
+- LinkedIn: [linkedin.com/in/flaviofsouza](https://www.linkedin.com/in/flaviofsouza/)
