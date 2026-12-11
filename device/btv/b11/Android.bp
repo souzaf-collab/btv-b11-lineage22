@@ -1,0 +1,12 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+soong_namespace {}
+
+filegroup {
+    name: "vnd_b11.txt",
+    srcs: ["bluetooth/vnd_b11.txt"],
+    visibility: ["//visibility:public"],
+}

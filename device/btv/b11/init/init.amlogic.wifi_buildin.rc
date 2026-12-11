@@ -1,0 +1,4 @@
+on boot
+    insmod /vendor/lib/modules/dhd.ko firmware_path=/wifi/ nvram_path=/wifi/
+    chown system wifi /sys/module/dhd/parameters/firmware_path
+    chmod 0660 /sys/module/dhd/parameters/firmware_path

@@ -1,0 +1,152 @@
+/*
+ * BTV B11 (PCB X3BL46_V1.0, sm1_ac213_2g, 2 GB DDR3) hardware overrides
+ * Appended to sm1_s905x3_ac213.dts to produce sm1_s905x3_b11.dts.
+ *
+ * Strictly hardware configuration verified against factory dumps/stock_b11.dtb.
+ * Zero BTV software/services.
+ */
+
+/ {
+	model = "BTV B11 (Amlogic S905X3)";
+	amlogic-dt-id = "sm1_ac213_2g";
+
+	memory@00000000 {
+		device_type = "memory";
+		linux,usable-memory = <0x0 0x000000 0x0 0x80000000>;
+	};
+
+	gpioleds {
+		compatible = "gpio-leds";
+		status = "okay";
+		/delete-node/ net_green;
+
+		net_red {
+			label = "net_red";
+			gpios = <&gpio GPIOH_6 GPIO_ACTIVE_HIGH>;
+			default-state = "on";
+		};
+
+		remote_led {
+			label = "remote_led";
+			gpios = <&gpio_ao GPIOAO_10 GPIO_ACTIVE_LOW>;
+			default-state = "off";
+			linux,default-trigger = "rc_feedback";
+		};
+
+		sys_led {
+			label = "sys_led";
+			gpios = <&gpio_ao GPIOAO_11 GPIO_ACTIVE_LOW>;
+			default-state = "on";
+		};
+	};
+
+	bt-dev {
+		compatible = "amlogic, bt-dev";
+		dev_name = "bt-dev";
+		status = "okay";
+		gpio_reset = <&gpio GPIOX_17 GPIO_ACTIVE_HIGH>;
+		gpio_hostwake = <&gpio GPIOX_19 GPIO_ACTIVE_HIGH>;
+	};
+
+	wifi {
+		compatible = "amlogic, aml_wifi";
+		dev_name = "aml_wifi";
+		status = "okay";
+		interrupt_pin = <&gpio GPIOX_7 GPIO_ACTIVE_HIGH>;
+		irq_trigger_type = "GPIO_IRQ_LOW";
+		power_on_pin = <&gpio GPIOX_6 GPIO_ACTIVE_HIGH>;
+		dhd_static_buf;
+	};
+
+	b11_custom_maps: b11_custom_maps {
+		mapnum = <3>;
+		map0 = <&b11_map_0>;
+		map1 = <&b11_map_1>;
+		map2 = <&b11_map_2>;
+		b11_map_0: b11_map_0 {
+			mapname = "amlogic-remote-1";
+			customcode = <0xfb04>;
+			release_delay = <80>;
+			size = <50>;
+			keymap = <
+				0x0047000b 0x00130002 0x00100003 0x00110004
+				0x000f0005 0x000c0006 0x000d0007 0x000b0008
+				0x00080009 0x0009000a 0x005c0061 0x0051003d
+				0x0050003e 0x0040003f 0x004d0040 0x00430041
+				0x00170042 0x00000043 0x00010044 0x00160057
+				0x0049000e 0x00060082 0x00140083 0x00440067
+				0x001d006c 0x001c0069 0x0048006a 0x0053007d
+				0x00450068 0x0019006d 0x00520077 0x0005007a
+				0x0059007b 0x001b0078 0x00040079 0x001a0074
+				0x000a000f 0x000e0071 0x001f0066 0x001e0084
+				0x00070085 0x00120086 0x00540087 0x00020088
+				0x004f001e 0x00420030 0x005d002e 0x004c0020
+				0x00580089 0x0055008c
+			>;
+		};
+		b11_map_1: b11_map_1 {
+			mapname = "amlogic-remote-2";
+			customcode = <0x4040>;
+			release_delay = <80>;
+			size = <40>;
+			keymap = <
+				0x00010002 0x00020003 0x00030004 0x00040005
+				0x00050006 0x00060007 0x00070008 0x00080009
+				0x0009000a 0x0000000b 0x001a0066 0x0042009e
+				0x0045007d 0x004d0074 0x000c000e 0x00180073
+				0x00170072 0x00430071 0x000b0067 0x00100069
+				0x000d00e8 0x0011006a 0x000e006c 0x00530077
+				0x005400f9 0x00550078 0x00560079 0x001f00f2
+				0x001e00f1 0x00f70041 0x00190043 0x00fb0045
+				0x00440034 0x00570046 0x005800c9 0x0059009b
+				0x005000d4 0x001500ca 0x001600cb 0x004700cc
+			>;
+		};
+		b11_map_2: b11_map_2 {
+			mapname = "amlogic-remote-3";
+			customcode = <0xbd02>;
+			release_delay = <80>;
+			size = <17>;
+			keymap = <
+				0x00ca0067 0x00d2006c 0x00990069 0x00c1006a
+				0x00ce0061 0x00450074 0x00c50085 0x00800071
+				0x00d0000f 0x00d6007d 0x00950066 0x00dd0068
+				0x008c006d 0x00890083 0x009c0082 0x009a0078
+				0x00cd0079
+			>;
+		};
+	};
+};
+
+/ {
+	ethernet@ff3f0000 {
+		status = "okay";
+		internal_phy = <1>;
+	};
+
+	serial@ffd24000 {
+		status = "okay";
+	};
+
+	sdio@ffe03000 {
+		status = "okay";
+	};
+
+	rc@0xff808040 {
+		status = "okay";
+		protocol = <1>;
+		led_blink = <1>;
+		led_blink_frq = <100>;
+		map = <&b11_custom_maps>;
+	};
+
+	usb2phy@ffe09000 {
+		status = "okay";
+		portnum = <2>;
+		otg = <0>;
+	};
+
+	dwc2_a@ff400000 {
+		status = "disabled";
+	};
+};

@@ -1,0 +1,75 @@
+#*********************************************************************************************************
+#this file is used to store key map table
+# custom_name:	  name of map table
+# custom_code:	  custom code for remote device
+# release_delay	  unit:ms.release will report from kernel to user layer after this period of time
+#			  from press or repeat triggered.
+###PARAS FOR MOUSE MODE:
+# fn_key_scancode: scancode of fn key which used to swith mode
+# cursor_left_scancode: scancode of left key
+# cursor_right_scancode:  scancode of right key
+# cursor_up_scancode: scancode of up key
+# cursor_down_scancode: scancode of down key
+# cursor_ok_scancode: scancode of ok key   
+#************************************************************************************************************* 
+custom_name = nec-test
+custom_code = 0x4040
+release_delay = 80
+
+fn_key_scancode = 0x47
+cursor_left_scancode = 0x10
+cursor_right_scancode = 0x11
+cursor_up_scancode = 0x0b
+cursor_down_scancode = 0x0e
+cursor_ok_scancode = 0x0d
+
+		
+key_begin
+		0x01 2   #No.1
+	  	0x02 3   #No.2
+	  	0x03 4   #No.3
+	  	0x04 5   #No.4
+	  	0x05 6   #No.5
+	  	0x06 7   #No.6
+	  	0x07 8   #No.7
+	  	0x08 9   #No.8
+	  	0x09 10  #No.9
+	  	0x00 11  #No.0
+
+		0x1a 102 #HOME
+		0x42 158 #EXIT-BACK
+		0x45 125 #MENU
+		0x4d 116 #POWER ON/OFF
+		0x0c 14  #DEL
+
+		0x18 115 #VOL+
+		0x17 114 #VOL-
+		0x43 113 #MUTE
+
+		0x0b 103 #UP
+		0x10 105 #LEFT
+		0x0d 232 #enter dpad_center
+		0x11 106 #RIGHT
+		0x0e 108 #DOWN
+
+	  	0x53 119 #PLAY_PAUSE
+	  	0x54 249 #SETTINGS
+	  	0x55 120 #FAST_FORWARD
+	  	0x56 121 #REWIND
+	  	0x1f 242 #PREV
+	  	0x1e 241 #NEXT
+
+	  	0xf7 65  #f7 MAIN_MENU
+	  	0x19 67  #f9
+		0xfb 69  #f11 end
+
+		0x44 52 #period
+		0x57 70 #explorer
+		0x58 201 #INFO
+		0x59 155 #ENVELOPE
+		0x50 212 #CAMERA
+
+		0x15 202 #TV_LIVETV_SEARCH
+		0x16 203 #DVR_MOVIE_APP
+		0x47 204 #FUNCTION for fn_key_scancode
+key_end

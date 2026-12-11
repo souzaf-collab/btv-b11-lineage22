@@ -1,0 +1,2 @@
+## Graphics (Mali-G31 Bifrost blob from adt3 / odroidc4)
+vendor/lib/egl/libGLES_mali.so;SYMLINK=vendor/lib/hw/vulkan.amlogic.so

@@ -1,0 +1,7 @@
+# Firmware
+
+# U-Boot built from sm1_b11_v1 + factory B11 BL2/DDR3/BL30/BL31 FIP
+bootloader.img
+
+# Raw image with BCB set to `boot-recovery`
+misc.img

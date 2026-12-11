@@ -1,0 +1,20 @@
+# Dumps de eMMC e backups brutos (17+ GiB)
+dumps/
+
+# Artefatos compilados de release (.zip, .img)
+releases/
+
+# Toolchains, fontes do U-Boot e builds locais
+toolchains/
+u-boot-b11/
+out_uboot/
+
+# Logs e caches locais
+logs/
+tools/pyamlboot/
+tools/__pycache__/
+**/__pycache__/
+*.pyc
+*.swp
+*.swo
+*~

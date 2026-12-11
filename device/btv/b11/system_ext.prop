@@ -1,0 +1,2 @@
+# ATV SetupWraith (allow IR/USB navigation without forcing BT remote pairing)
+atv.setup.bt_remote_pairing=false

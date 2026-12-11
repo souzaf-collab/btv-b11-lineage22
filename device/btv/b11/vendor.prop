@@ -1,0 +1,18 @@
+## Bluetooth
+bluetooth.device.default_name=Android TV
+bluetooth.profile.hfp.ag.enabled=false
+bluetooth.profile.opp.enabled=false
+bluetooth.profile.pbap.server.enabled=false
+
+## Dolby
+ro.vendor.platform.support.dolbyvision=false
+vendor.media.support.dolbyvision=false
+
+## Memory (2 GB DDR3)
+ro.config.low_ram=true
+
+## SOC
+ro.soc.model=AMLS905X3
+
+## Wi-Fi (triggers init.amlogic.wifi.rc Broadcom permissions + p2p-dev-wlan0)
+vendor.bcm_wifi=bcm
