@@ -39,10 +39,17 @@ Port do **LineageOS 22.2** (Android 15, interface **Android TV**) para o TV Box 
 
 ---
 
+## Ambiente Utilizado no Desenvolvimento
+
+- **Sistema operacional local:** o projeto foi desenvolvido e testado em **Ubuntu 26.04.1 LTS (Resolute Raccoon)** (8 threads, ~13 GiB de RAM), mas a adaptação para qualquer outra distribuição Linux (Debian, Fedora, Arch, etc.) é direta e simples — os scripts de apoio usam apenas `python3`, `pyusb`/`libusb`, `adb` e `git`.
+- **Compilação na nuvem (GCP):** devido às limitações de memória RAM da máquina local (~13 GiB, insuficientes para a etapa `soong_build` e linkagem do LineageOS 22.2), o build completo da ROM foi realizado em nuvem no **Google Cloud** usando uma instância **`n2-standard-16`** (**16 vCPUs, 64 GiB de RAM**, disco SSD de 400 GB, em modo Spot), onde o `brunch b11` concluiu em ~2h10min usando ~19 GiB de RAM no pico sem swap.
+
+---
+
 ## Instalação (Guia Passo a Passo)
 
 ### Pré-requisitos
-- PC Linux com `python3`, `pyusb`/`libusb` e `adb` (`android-sdk-platform-tools`)
+- PC Linux (testado no Ubuntu 26.04.1 LTS; facilmente adaptável para outras distros) com `python3`, `pyusb`/`libusb` e `adb` (`android-sdk-platform-tools`)
 - Cabo **USB-A macho ↔ USB-A macho** conectado à porta USB de burn do B11
 - Clone deste repositório com o [`pyamlboot`](https://github.com/superna9999/pyamlboot) em `tools/pyamlboot`:
   ```bash
@@ -112,7 +119,7 @@ python3 tools/b11_restore.py --part vbmeta   --img vbmeta.img   --write --i-unde
 
 ## Como Compilar
 
-1. Sincronize a árvore do **LineageOS 22.2** (`lineage-22.2`) e clone os blobs comuns de referência (HardKernel `odroidc4` e Amlogic `g12-common`):
+1. Sincronize a árvore do **LineageOS 22.2** (`lineage-22.2`) e clone os blobs comuns de referência (HardKernel `odroidc4` e Amlogic `g12-common`) em uma máquina com **32+ GiB de RAM** (ex.: `n2-standard-16` no GCP):
    ```bash
    git clone -b lineage-22.2 --depth=1 https://github.com/TheMuppets/proprietary_vendor_hardkernel_odroidc4 vendor/hardkernel/odroidc4
    git clone -b lineage-22.2 --depth=1 https://github.com/TheMuppets/proprietary_vendor_amlogic_g12-common vendor/amlogic/g12-common
@@ -131,8 +138,13 @@ python3 tools/b11_restore.py --part vbmeta   --img vbmeta.img   --write --i-unde
 
 ---
 
-## Créditos
+## Créditos e Repositórios de Referência
 
-- **LineageOS** e mantenedores da plataforma **Amlogic G12/SM1**
-- **HardKernel** (`device/hardkernel/odroidc4`) e **TheMuppets**
-- **superna9999** (`pyamlboot`)
+- **LineageOS (`lineage-22.2`):** https://github.com/LineageOS/android
+- **Device Tree HardKernel ODROID-C4:** https://github.com/LineageOS/android_device_hardkernel_odroidc4
+- **Device Tree Amlogic G12 Common:** https://github.com/LineageOS/android_device_amlogic_g12-common
+- **Kernel Amlogic Linux 4.9:** https://github.com/LineageOS/android_kernel_amlogic_linux-4.9
+- **TheMuppets (Vendor Blobs):**
+  - https://github.com/TheMuppets/proprietary_vendor_hardkernel_odroidc4
+  - https://github.com/TheMuppets/proprietary_vendor_amlogic_g12-common
+- **pyamlboot (`superna9999`):** https://github.com/superna9999/pyamlboot
