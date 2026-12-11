@@ -39,15 +39,72 @@ Port do **LineageOS 22.2** (Android 15, interface **Android TV**) para o TV Box 
 
 ---
 
+## Instalação (Guia Passo a Passo)
+
+### Pré-requisitos
+- PC Linux com `python3`, `pyusb`/`libusb` e `adb` (`android-sdk-platform-tools`)
+- Cabo **USB-A macho ↔ USB-A macho** conectado à porta USB de burn do B11
+- Clone deste repositório com o [`pyamlboot`](https://github.com/superna9999/pyamlboot) em `tools/pyamlboot`:
+  ```bash
+  git clone https://github.com/souzaf-collab/btv-b11-lineage22.git
+  cd btv-b11-lineage22
+  git clone https://github.com/superna9999/pyamlboot.git tools/pyamlboot
+  ```
+
+### 1. Entrar em USB Burn Mode (`1b8e:c003`)
+1. Desconecte o B11 da tomada e do HDMI (opcional).
+2. Conecte o cabo USB-A ↔ USB-A entre o PC e a porta USB de gravação do B11.
+3. Pressione e segure o botão interno de reset dentro da porta **AV** (com um palito/clipe) e ligue o cabo de energia.
+4. Solte o botão após ~3 segundos e confirme no PC com `lsusb` que o dispositivo `1b8e:c003` apareceu.
+
+### 2. Fazer backup da eMMC (Obrigatório)
+Antes de gravar qualquer coisa, salve um backup completo das partições originais:
+```bash
+python3 tools/b11_dump.py --help
+```
+*(Em caso de necessidade de restauração total no futuro, use `python3 tools/b11_restore.py --full-dir <pasta_backup> --write --i-understand-this-writes-emmc`.)*
+
+### 3. Baixar e verificar os arquivos da Release
+Baixe todos os arquivos da aba [**Releases**](https://github.com/souzaf-collab/btv-b11-lineage22/releases) para uma pasta e valide os checksums SHA-256:
+```bash
+sha256sum -c b11_release_sha256.txt
+```
+
+### 4. Gravar partições de boot e recovery via USB Burn Mode
+Com o B11 em USB Burn Mode (`1b8e:c003`), grave `dtb`, `boot`, `dtbo`, `recovery` e `vbmeta`:
+```bash
+python3 tools/b11_restore.py --part _aml_dtb --img dtb.img      --write --i-understand-this-writes-emmc
+python3 tools/b11_restore.py --part boot     --img boot.img     --write --i-understand-this-writes-emmc
+python3 tools/b11_restore.py --part dtbo     --img dtbo.img     --write --i-understand-this-writes-emmc
+python3 tools/b11_restore.py --part recovery --img recovery.img --write --i-understand-this-writes-emmc
+python3 tools/b11_restore.py --part vbmeta   --img vbmeta.img   --write --i-understand-this-writes-emmc
+```
+
+### 5. Instalar a ROM (e MindTheGapps) pelo LineageOS Recovery
+1. Desligue o B11 da tomada, desconecte o cabo USB-A ↔ USB-A do PC, conecte na TV via HDMI e ligue segurando o botão da porta **AV** para entrar no **LineageOS Recovery**.
+   *(Se preferir, também é possível conectar um cabo USB na porta USB-A para usar `adb sideload` direto do PC.)*
+2. Na primeira instalação (vindo da ROM original), selecione **Factory reset → Format data/factory reset**.
+3. Volte ao menu principal e selecione **Apply update → Apply from ADB**, depois execute no PC:
+   ```bash
+   adb sideload lineage-22.2-20261210-UNOFFICIAL-b11.zip
+   ```
+4. *(Opcional — recomendado para Play Store e YouTube TV)* Sem reiniciar, entre novamente em **Apply update → Apply from ADB** e envie o **MindTheGapps 15.0 `arm-ATV`** (se o Recovery avisar sobre assinatura do pacote adicional, confirme *Yes* para instalar):
+   ```bash
+   adb sideload MindTheGapps-15.0.0-arm-ATV-*.zip
+   ```
+5. Selecione **Reboot system now**. O primeiro boot leva cerca de 1 a 2 minutos.
+
+> [!NOTE]
+> Como ambas as portas USB ficam em modo Host após o boot do sistema, o ADB em uso normal funciona via rede (Wi-Fi/Ethernet): ative a **Depuração de rede (ADB over network)** nas Opções do Desenvolvedor e conecte com `adb connect <IP_DO_B11>:5555`.
+
+---
+
 ## Estrutura do Repositório
 
 - [`device/btv/b11/`](device/btv/b11/) — Device tree do BTV B11 (`BoardConfig.mk`, `device.mk`, `lineage_b11.mk`, overlays, configs de Wi-Fi/BT/IR e propriedades).
 - [`vendor/btv/b11/`](vendor/btv/b11/) — Blobs proprietários de hardware estritamente necessários (Mali GPU, firmware AP6212A `fw_bcm43438a1*.bin`, `nvram_ap6212a.txt`, `BCM43438A1.hcd`, `bootloader.img`).
 - [`kernel-patches/`](kernel-patches/) — `b11_overrides.dtsi` aplicado sobre `sm1_s905x3_ac213.dts` (2 GiB RAM, Ethernet, Wi-Fi/BT, LED `GPIOH_6`, USB 2.0 Host e mapas IR).
-- [`tools/`](tools/) — Scripts auxiliares:
-  - `apply_b11_to_lineage.sh`: aplica device tree, vendor tree, DTSI e patch de cursor IR no código-fonte do LineageOS 22.2.
-  - `b11_dump.py`: backup completo ou por partições da eMMC via USB Burn Mode (`pyamlboot`), sem necessidade de solda/UART.
-  - `b11_restore.py`: gravação/restauração segura de partições via USB Burn Mode.
+- [`tools/`](tools/) — Scripts auxiliares (`apply_b11_to_lineage.sh`, `b11_dump.py`, `b11_restore.py`).
 - [`fip-b11/`](fip-b11/) — Artefatos de bootloader/FIP de referência do B11.
 - [`CLAUDE.md`](CLAUDE.md) — Notas técnicas detalhadas do processo de port e diagnóstico.
 
@@ -70,22 +127,6 @@ Port do **LineageOS 22.2** (Android 15, interface **Android TV**) para o TV Box 
    source build/envsetup.sh
    breakfast b11
    brunch b11
-   ```
-
----
-
-## Backup e Gravação (USB Burn Mode)
-
-Os scripts em [`tools/`](tools/) usam o [`pyamlboot`](https://github.com/superna9999/pyamlboot) para conversar com o U-Boot original do B11 em modo USB Burning (`1b8e:c003`):
-
-1. Clone o `pyamlboot` dentro de `tools/pyamlboot` (se ainda não existir).
-2. Faça backup antes de qualquer modificação:
-   ```bash
-   python3 tools/b11_dump.py --help
-   ```
-3. Após gravar `boot`, `dtbo`, `recovery`, `vbmeta` e `_aml_dtb`, entre no **LineageOS Recovery** e instale a ROM (e opcionalmente o **MindTheGapps 15.0 ATV**) via `adb sideload`:
-   ```bash
-   adb sideload lineage-22.2-*-UNOFFICIAL-b11.zip
    ```
 
 ---
