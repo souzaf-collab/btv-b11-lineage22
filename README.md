@@ -41,7 +41,7 @@ Port do **LineageOS 22.2** (Android 15, interface **Android TV**) para o TV Box 
 
 ## Ambiente Utilizado no Desenvolvimento
 
-- **Sistema operacional local:** o projeto foi desenvolvido e testado em **Ubuntu 26.04.1 LTS (Resolute Raccoon)** (8 threads, ~13 GiB de RAM), mas a adaptação para qualquer outra distribuição Linux (Debian, Fedora, Arch, etc.) é direta e simples — os scripts de apoio usam apenas `python3`, `pyusb`/`libusb`, `adb` e `git`.
+- **Sistema operacional local:** o projeto foi desenvolvido e testado em **Ubuntu 26.04.1 LTS (Resolute Raccoon)** (8 threads, ~13 GiB de RAM). A adaptação para **Windows** (para backup, gravação via USB Burn Mode e `adb sideload`) também é possível e simples: os scripts em `tools/` são escritos em Python 3 padrão e exigem apenas `pyusb` com backend `libusb`/WinUSB (configurável via **Zadig** para o dispositivo `1b8e:c003`) e o `adb` para Windows — ou execução direta via **WSL2** (`usbipd`). *(Apenas a compilação do código-fonte do LineageOS exige Linux, tendo sido feita na nuvem.)*
 - **Compilação na nuvem (GCP):** devido às limitações de memória RAM da máquina local (~13 GiB, insuficientes para a etapa `soong_build` e linkagem do LineageOS 22.2), o build completo da ROM foi realizado em nuvem no **Google Cloud** usando uma instância **`n2-standard-16`** (**16 vCPUs, 64 GiB de RAM**, disco SSD de 400 GB, em modo Spot), onde o `brunch b11` concluiu em ~2h10min usando ~19 GiB de RAM no pico sem swap.
 
 ---
